@@ -40,7 +40,6 @@ export function processResearchData(rawData, filters = {}) {
     }
   }
 
-  const allProcessedSessions = [];
   const rawSessionsList = [];
 
   // Mapear todas as salas e sessões
@@ -103,6 +102,10 @@ export function processResearchData(rawData, filters = {}) {
         }
       }
 
+      const discardReasonCode = !isValid
+        ? (duracaoSegundos > 0 && totalIntents === 0 ? 'test_zero_intents' : 'nominal_user')
+        : null;
+
       const sessionObj = {
         roomId,
         roomName,
@@ -115,7 +118,10 @@ export function processResearchData(rawData, filters = {}) {
         facilitadorId,
         facilitadorNome,
         isValid,
-        discardReason: !isValid ? (duracaoSegundos > 0 && totalIntents === 0 ? 'Sessão de teste (0 intenções) com desenvolvedor' : 'Usuário nominal (não-numérico)') : null,
+        discardReasonCode,
+        discardReason: discardReasonCode === 'test_zero_intents'
+          ? 'Sessão de teste (0 intenções) com desenvolvedor'
+          : (discardReasonCode === 'nominal_user' ? 'Usuário nominal (não-numérico)' : null),
         dataInicio: sess.dataInicio || null,
         duracaoSegundos,
         duracaoMinutos: duracaoSegundos > 0 ? (duracaoSegundos / 60).toFixed(2) : '0.00',
@@ -135,25 +141,18 @@ export function processResearchData(rawData, filters = {}) {
 
   // Filtragem Dinâmica
   const filteredSessions = rawSessionsList.filter(s => {
-    // Filtro de Validação
     if (onlyValid && !s.isValid) return false;
-
-    // Filtro de Condição
     if (condition !== 'ALL' && s.condition !== condition) return false;
-
-    // Filtro de Participante
     if (participantCode !== 'ALL' && s.participantName !== participantCode) return false;
 
-    // Filtro de Dimensão
     if (dimension !== 'ALL') {
       const dimCount = s.dimensionBreakdown[dimension] || 0;
       if (dimCount === 0) return false;
     }
 
-    // Busca Textual
     if (search && search.trim() !== '') {
       const q = search.trim().toLowerCase();
-      const match = 
+      const match =
         s.participantName.toLowerCase().includes(q) ||
         s.roomName.toLowerCase().includes(q) ||
         s.facilitadorNome.toLowerCase().includes(q) ||
@@ -167,32 +166,36 @@ export function processResearchData(rawData, filters = {}) {
   const validSessions = rawSessionsList.filter(s => s.isValid);
   const discardedSessions = rawSessionsList.filter(s => !s.isValid);
 
-  // Mapeamento dos Sujeitos Válidos
-  const validParticipantsMap = {};
-  for (const sess of (onlyValid ? filteredSessions : validSessions)) {
-    if (!sess.isValid) continue;
-    if (!validParticipantsMap[sess.participantName]) {
-      validParticipantsMap[sess.participantName] = {
-        code: sess.participantName,
-        id: sess.participantId,
-        email: sess.participantEmail,
-        sessionsCount: 0,
-        totalDurationSec: 0,
-        totalIntents: 0,
-        sessions: [],
-        byCondition: { TEA: null, TDAH: null }
-      };
+  function buildParticipantsList(sessionsSource) {
+    const map = {};
+    for (const sess of sessionsSource) {
+      if (!sess.isValid) continue;
+      if (!map[sess.participantName]) {
+        map[sess.participantName] = {
+          code: sess.participantName,
+          id: sess.participantId,
+          email: sess.participantEmail,
+          sessionsCount: 0,
+          totalDurationSec: 0,
+          totalIntents: 0,
+          sessions: [],
+          byCondition: { TEA: null, TDAH: null }
+        };
+      }
+      const p = map[sess.participantName];
+      p.sessionsCount += 1;
+      p.totalDurationSec += sess.duracaoSegundos;
+      p.totalIntents += sess.totalIntents;
+      p.sessions.push(sess);
+      if (sess.condition === 'TEA' || sess.condition === 'TDAH') {
+        p.byCondition[sess.condition] = sess;
+      }
     }
-    const p = validParticipantsMap[sess.participantName];
-    p.sessionsCount += 1;
-    p.totalDurationSec += sess.duracaoSegundos;
-    p.totalIntents += sess.totalIntents;
-    p.sessions.push(sess);
-    if (sess.condition === 'TEA' || sess.condition === 'TDAH') {
-      p.byCondition[sess.condition] = sess;
-    }
+    return Object.values(map);
   }
-  const validParticipants = Object.values(validParticipantsMap);
+
+  const validParticipants = buildParticipantsList(onlyValid ? filteredSessions : validSessions);
+  const allValidParticipants = buildParticipantsList(validSessions);
 
   // Função auxiliar de estatísticas por condição
   function computeConditionStats(condKey) {
@@ -269,8 +272,8 @@ export function processResearchData(rawData, filters = {}) {
   // TABELA COMPLETA COMPARATIVA DAS 25 INTENTS EXATAS
   const allIntentKeys = Object.keys(INTENT_DEFINITIONS);
   const intentComparison = allIntentKeys.map(key => {
-    const def = INTENT_DEFINITIONS[key] || { label: key, dimension: 'OUTROS', desc: '' };
-    const dim = DIMENSIONS[def.dimension] || { shortName: 'Outros', color: '#94a3b8' };
+    const def = INTENT_DEFINITIONS[key] || { label: key, labelEs: key, dimension: 'OUTROS', desc: '', descEs: '' };
+    const dim = DIMENSIONS[def.dimension] || { shortName: 'Outros', shortNameEs: 'Otros', color: '#94a3b8' };
     const teaCount = teaStats.intentFrequency[key] || 0;
     const tdahCount = tdahStats.intentFrequency[key] || 0;
     const totalCount = teaCount + tdahCount;
@@ -292,10 +295,13 @@ export function processResearchData(rawData, filters = {}) {
     return {
       key,
       label: def.label,
+      labelEs: def.labelEs || def.label,
       dimensionId: def.dimension,
       dimensionName: dim.shortName,
+      dimensionNameEs: dim.shortNameEs || dim.shortName,
       dimensionColor: dim.color,
       description: def.desc,
+      descriptionEs: def.descEs || def.desc,
       teaCount,
       tdahCount,
       totalCount,
@@ -313,6 +319,10 @@ export function processResearchData(rawData, filters = {}) {
     const nome = (u.nome || '').trim();
     const isNum = isNumericUser(nome);
     const userSessions = rawSessionsList.filter(s => s.participantId === uId);
+    const statusCode = isNum
+      ? (userSessions.length > 0 ? 'valid_with_sessions' : 'numeric_no_session')
+      : 'discarded_nominal';
+
     auditUsers.push({
       id: uId,
       nome: u.nome,
@@ -321,9 +331,10 @@ export function processResearchData(rawData, filters = {}) {
       criadoEm: u.criadoEm,
       isNumeric: isNum,
       sessionsCount: userSessions.length,
-      status: isNum 
-        ? (userSessions.length > 0 ? 'Válido (Com Sessões)' : 'Numérico (Sem Sessão)')
-        : 'Descartado (Usuário Nominal/Teste)'
+      statusCode,
+      status: statusCode === 'valid_with_sessions'
+        ? 'Válido (Com Sessões)'
+        : (statusCode === 'numeric_no_session' ? 'Numérico (Sem Sessão)' : 'Descartado (Usuário Nominal/Teste)')
     });
   }
 
@@ -349,6 +360,7 @@ export function processResearchData(rawData, filters = {}) {
     discardedSessions,
     allSessions: rawSessionsList,
     validParticipants,
+    allValidParticipants,
     auditUsers
   };
 }

@@ -1,88 +1,94 @@
 <template>
   <div class="comparison-page">
-    <!-- 4 Indicadores Visuais Imediatos com Respiro Amplo -->
+    <!-- 4 Indicadores Visuais Dinâmicos -->
     <div class="grid-kpi">
       <!-- Indicador 1: Gestão Disciplinar -->
       <div class="glass-card glance-card">
-        <span class="glance-label">Gestão Disciplinar / Limites</span>
+        <span class="glance-label">{{ t('comparison.disciplineTitle') }}</span>
         <div class="glance-values">
-          <span class="val-tea mono">{{ teaStats?.dimensionTotals?.GESTAO_DISCIPLINAR || 0 }}</span>
-          <span class="vs-text">vs</span>
-          <span class="val-tdah mono">{{ tdahStats?.dimensionTotals?.GESTAO_DISCIPLINAR || 0 }}</span>
+          <span class="val-tea mono">{{ disciplineTea }}</span>
+          <span class="vs-text">{{ t('comparison.vs') }}</span>
+          <span class="val-tdah mono">{{ disciplineTdah }}</span>
         </div>
         <div class="dual-bar-track">
-          <div class="dual-bar-tea" style="width: 70%;"></div>
-          <div class="dual-bar-tdah" style="width: 30%;"></div>
+          <div class="dual-bar-tea" :style="{ width: getSplitPct(disciplineTea, disciplineTdah).tea + '%' }"></div>
+          <div class="dual-bar-tdah" :style="{ width: getSplitPct(disciplineTea, disciplineTdah).tdah + '%' }"></div>
         </div>
         <div class="glance-badge-row">
-          <span class="badge badge-tea">+133% no TEA</span>
-          <span class="text-xs text-muted">Expulsão e limites</span>
+          <span class="badge" :class="getDiffBadgeClass(disciplineTea, disciplineTdah)">
+            {{ getDiffLabel(disciplineTea, disciplineTdah) }}
+          </span>
+          <span class="text-xs text-muted">{{ t('comparison.disciplineHint') }}</span>
         </div>
       </div>
 
       <!-- Indicador 2: Mediação e Conflito -->
       <div class="glass-card glance-card">
-        <span class="glance-label">Mediação &amp; Conflitos</span>
+        <span class="glance-label">{{ t('comparison.mediationTitle') }}</span>
         <div class="glance-values">
-          <span class="val-tea mono">{{ teaStats?.dimensionTotals?.MEDIACAO_CONFLITO || 0 }}</span>
-          <span class="vs-text">vs</span>
-          <span class="val-tdah mono">{{ tdahStats?.dimensionTotals?.MEDIACAO_CONFLITO || 0 }}</span>
+          <span class="val-tea mono">{{ mediationTea }}</span>
+          <span class="vs-text">{{ t('comparison.vs') }}</span>
+          <span class="val-tdah mono">{{ mediationTdah }}</span>
         </div>
         <div class="dual-bar-track">
-          <div class="dual-bar-tea" style="width: 35%;"></div>
-          <div class="dual-bar-tdah" style="width: 65%;"></div>
+          <div class="dual-bar-tea" :style="{ width: getSplitPct(mediationTea, mediationTdah).tea + '%' }"></div>
+          <div class="dual-bar-tdah" :style="{ width: getSplitPct(mediationTea, mediationTdah).tdah + '%' }"></div>
         </div>
         <div class="glance-badge-row">
-          <span class="badge badge-tdah">+85% no TDAH</span>
-          <span class="text-xs text-muted">Disputa de materiais</span>
+          <span class="badge" :class="getDiffBadgeClass(mediationTea, mediationTdah)">
+            {{ getDiffLabel(mediationTea, mediationTdah) }}
+          </span>
+          <span class="text-xs text-muted">{{ t('comparison.mediationHint') }}</span>
         </div>
       </div>
 
-      <!-- Indicador 3: Duração Média da Simulação -->
+      <!-- Indicador 3: Tempo Médio em Sala -->
       <div class="glass-card glance-card">
-        <span class="glance-label">Tempo Médio em Sala</span>
+        <span class="glance-label">{{ t('comparison.avgTimeTitle') }}</span>
         <div class="glance-values">
-          <span class="val-tea mono">{{ teaStats?.meanDurationSec || 0 }}s</span>
-          <span class="vs-text">vs</span>
-          <span class="val-tdah mono">{{ tdahStats?.meanDurationSec || 0 }}s</span>
+          <span class="val-tea mono">{{ Math.round(meanDurTea) }}s</span>
+          <span class="vs-text">{{ t('comparison.vs') }}</span>
+          <span class="val-tdah mono">{{ Math.round(meanDurTdah) }}s</span>
         </div>
         <div class="dual-bar-track">
-          <div class="dual-bar-tea" style="width: 42%;"></div>
-          <div class="dual-bar-tdah" style="width: 58%;"></div>
+          <div class="dual-bar-tea" :style="{ width: getSplitPct(meanDurTea, meanDurTdah).tea + '%' }"></div>
+          <div class="dual-bar-tdah" :style="{ width: getSplitPct(meanDurTea, meanDurTdah).tdah + '%' }"></div>
         </div>
         <div class="glance-badge-row">
-          <span class="badge badge-tdah">+35% mais longo</span>
-          <span class="text-xs text-muted">TDAH demandou mais tempo</span>
+          <span class="badge" :class="getDiffBadgeClass(meanDurTea, meanDurTdah)">
+            {{ getTimeDiffLabel(meanDurTea, meanDurTdah) }}
+          </span>
+          <span class="text-xs text-muted">{{ t('comparison.avgTimeHint') }}</span>
         </div>
       </div>
 
       <!-- Indicador 4: Reforço Positivo -->
       <div class="glass-card glance-card">
-        <span class="glance-label">Reforço &amp; Suporte</span>
+        <span class="glance-label">{{ t('comparison.reinforcementTitle') }}</span>
         <div class="glance-values">
-          <span class="val-tea mono">{{ teaStats?.dimensionTotals?.REFORCO_APOIO || 0 }}</span>
-          <span class="vs-text">vs</span>
-          <span class="val-tdah mono">{{ tdahStats?.dimensionTotals?.REFORCO_APOIO || 0 }}</span>
+          <span class="val-tea mono">{{ reinfTea }}</span>
+          <span class="vs-text">{{ t('comparison.vs') }}</span>
+          <span class="val-tdah mono">{{ reinfTdah }}</span>
         </div>
         <div class="dual-bar-track">
-          <div class="dual-bar-tea" style="width: 43%;"></div>
-          <div class="dual-bar-tdah" style="width: 57%;"></div>
+          <div class="dual-bar-tea" :style="{ width: getSplitPct(reinfTea, reinfTdah).tea + '%' }"></div>
+          <div class="dual-bar-tdah" :style="{ width: getSplitPct(reinfTea, reinfTdah).tdah + '%' }"></div>
         </div>
         <div class="glance-badge-row">
-          <span class="badge badge-tdah">+33% no TDAH</span>
-          <span class="text-xs text-muted">Elogios e encorajamento</span>
+          <span class="badge" :class="getDiffBadgeClass(reinfTea, reinfTdah)">
+            {{ getDiffLabel(reinfTea, reinfTdah) }}
+          </span>
+          <span class="text-xs text-muted">{{ t('comparison.reinforcementHint') }}</span>
         </div>
       </div>
     </div>
 
-    <!-- Seção: QUAIS INTENTS FIZERAM A DIFERENÇA (Exatamente as ações individuais) -->
+    <!-- Seção Dinâmica: Quais Intents Fizeram a Diferença -->
     <div class="glass-card intent-divergence-card">
       <div class="divergence-header">
         <div>
-          <h3 class="card-title">Quais Intents Fizeram a Diferença entre TEA e TDAH?</h3>
-          <span class="card-subtitle">
-            Ações individuais que ocorreram com exclusividade ou grande divergência entre as duas salas
-          </span>
+          <h3 class="card-title">{{ t('comparison.divergenceTitle') }}</h3>
+          <span class="card-subtitle">{{ t('comparison.divergenceSubtitle') }}</span>
         </div>
       </div>
 
@@ -90,47 +96,20 @@
         <!-- Coluna: Exclusivas do TEA -->
         <div class="divergence-col tea-box">
           <div class="col-header-pill tea-header">
-            <span class="badge badge-tea">🟣 Ações Exclusivas do TEA (Ocorreram SOMENTE no TEA)</span>
+            <span class="badge badge-tea">🟣 {{ t('comparison.exclusiveTeaHeader') }}</span>
           </div>
           <div class="exclusive-intents-list">
-            <div class="exclusive-intent-item">
+            <div v-for="item in exclusiveTeaIntents" :key="item.key" class="exclusive-intent-item">
               <div class="intent-meta">
-                <strong>Expulsão de Sala</strong>
-                <span class="mono text-muted text-xs">Expulsão</span>
+                <strong>{{ getIntentLabel(item.key, locale) }}</strong>
+                <span class="mono text-muted text-xs">{{ item.key }}</span>
               </div>
-              <span class="intent-qty-tag mono tea-qty">2 ocorrências</span>
+              <span class="intent-qty-tag mono tea-qty">
+                {{ item.teaCount }} {{ item.teaCount === 1 ? t('comparison.occurrenceSingular') : t('comparison.occurrencePlural') }}
+              </span>
             </div>
-
-            <div class="exclusive-intent-item">
-              <div class="intent-meta">
-                <strong>Estabelecer Limites</strong>
-                <span class="mono text-muted text-xs">EstabelecerLimites</span>
-              </div>
-              <span class="intent-qty-tag mono tea-qty">2 ocorrências</span>
-            </div>
-
-            <div class="exclusive-intent-item">
-              <div class="intent-meta">
-                <strong>Advertência Verbal</strong>
-                <span class="mono text-muted text-xs">Advertencia</span>
-              </div>
-              <span class="intent-qty-tag mono tea-qty">1 ocorrência</span>
-            </div>
-
-            <div class="exclusive-intent-item">
-              <div class="intent-meta">
-                <strong>Pausar Aula</strong>
-                <span class="mono text-muted text-xs">PausarAula</span>
-              </div>
-              <span class="intent-qty-tag mono tea-qty">1 ocorrência</span>
-            </div>
-
-            <div class="exclusive-intent-item">
-              <div class="intent-meta">
-                <strong>Adiar Discussão</strong>
-                <span class="mono text-muted text-xs">Adiar</span>
-              </div>
-              <span class="intent-qty-tag mono tea-qty">1 ocorrência</span>
+            <div v-if="exclusiveTeaIntents.length === 0" class="empty-exclusive text-muted text-xs">
+              {{ t('comparison.noExclusiveTea') }}
             </div>
           </div>
         </div>
@@ -138,47 +117,20 @@
         <!-- Coluna: Exclusivas do TDAH -->
         <div class="divergence-col tdah-box">
           <div class="col-header-pill tdah-header">
-            <span class="badge badge-tdah">🔵 Ações Exclusivas do TDAH (Ocorreram SOMENTE no TDAH)</span>
+            <span class="badge badge-tdah">🔵 {{ t('comparison.exclusiveTdahHeader') }}</span>
           </div>
           <div class="exclusive-intents-list">
-            <div class="exclusive-intent-item">
+            <div v-for="item in exclusiveTdahIntents" :key="item.key" class="exclusive-intent-item">
               <div class="intent-meta">
-                <strong>Conclamar ao Trabalho</strong>
-                <span class="mono text-muted text-xs">Trabalhar</span>
+                <strong>{{ getIntentLabel(item.key, locale) }}</strong>
+                <span class="mono text-muted text-xs">{{ item.key }}</span>
               </div>
-              <span class="intent-qty-tag mono tdah-qty">3 ocorrências</span>
+              <span class="intent-qty-tag mono tdah-qty">
+                {{ item.tdahCount }} {{ item.tdahCount === 1 ? t('comparison.occurrenceSingular') : t('comparison.occurrencePlural') }}
+              </span>
             </div>
-
-            <div class="exclusive-intent-item">
-              <div class="intent-meta">
-                <strong>Incentivar Autonomia</strong>
-                <span class="mono text-muted text-xs">IncentivarAutonomia</span>
-              </div>
-              <span class="intent-qty-tag mono tdah-qty">2 ocorrências</span>
-            </div>
-
-            <div class="exclusive-intent-item">
-              <div class="intent-meta">
-                <strong>Parar Conflito Direto</strong>
-                <span class="mono text-muted text-xs">PararConflito</span>
-              </div>
-              <span class="intent-qty-tag mono tdah-qty">2 ocorrências</span>
-            </div>
-
-            <div class="exclusive-intent-item">
-              <div class="intent-meta">
-                <strong>Pedir Silêncio</strong>
-                <span class="mono text-muted text-xs">Silencio</span>
-              </div>
-              <span class="intent-qty-tag mono tdah-qty">1 ocorrência</span>
-            </div>
-
-            <div class="exclusive-intent-item">
-              <div class="intent-meta">
-                <strong>Pedir para Sentar</strong>
-                <span class="mono text-muted text-xs">Sentarse</span>
-              </div>
-              <span class="intent-qty-tag mono tdah-qty">1 ocorrência</span>
+            <div v-if="exclusiveTdahIntents.length === 0" class="empty-exclusive text-muted text-xs">
+              {{ t('comparison.noExclusiveTdah') }}
             </div>
           </div>
         </div>
@@ -190,10 +142,10 @@
       <!-- Radar das 5 Dimensões -->
       <div class="glass-card">
         <div class="card-head">
-          <h3 class="card-title">Polígono de Dimensões Pedagógicas</h3>
-          <span class="card-subtitle">Sobreposição do perfil comportamental médio</span>
+          <h3 class="card-title">{{ t('comparison.radarTitle') }}</h3>
+          <span class="card-subtitle">{{ t('comparison.radarSubtitle') }}</span>
         </div>
-        <div class="chart-container" style="min-height: 360px;">
+        <div class="chart-container">
           <canvas ref="radarCanvas"></canvas>
         </div>
       </div>
@@ -201,10 +153,10 @@
       <!-- Barras Pareadas por Professor -->
       <div class="glass-card">
         <div class="card-head">
-          <h3 class="card-title">Intervenções por Professor (TEA vs TDAH)</h3>
-          <span class="card-subtitle">Comparativo pareado dos professores nas duas salas</span>
+          <h3 class="card-title">{{ t('comparison.barsTitle') }}</h3>
+          <span class="card-subtitle">{{ t('comparison.barsSubtitle') }}</span>
         </div>
-        <div class="chart-container" style="min-height: 360px;">
+        <div class="chart-container">
           <canvas ref="barCanvas"></canvas>
         </div>
       </div>
@@ -213,9 +165,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch, nextTick } from 'vue';
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
 import { Chart, registerables } from 'chart.js';
-import { DIMENSIONS } from '../utils/taxonomy.js';
+import { DIMENSIONS, getDimensionName, getIntentLabel } from '../utils/taxonomy.js';
+import { useI18n } from '../utils/i18n.js';
 
 Chart.register(...registerables);
 
@@ -231,13 +184,69 @@ const props = defineProps({
   validParticipants: {
     type: Array,
     required: true
+  },
+  intentComparison: {
+    type: Array,
+    default: () => []
   }
 });
+
+const { locale, t } = useI18n();
 
 const radarCanvas = ref(null);
 const barCanvas = ref(null);
 let radarChartInstance = null;
 let barChartInstance = null;
+
+const disciplineTea = computed(() => props.teaStats?.dimensionTotals?.GESTAO_DISCIPLINAR || 0);
+const disciplineTdah = computed(() => props.tdahStats?.dimensionTotals?.GESTAO_DISCIPLINAR || 0);
+
+const mediationTea = computed(() => props.teaStats?.dimensionTotals?.MEDIACAO_CONFLITO || 0);
+const mediationTdah = computed(() => props.tdahStats?.dimensionTotals?.MEDIACAO_CONFLITO || 0);
+
+const meanDurTea = computed(() => props.teaStats?.meanDurationSec || 0);
+const meanDurTdah = computed(() => props.tdahStats?.meanDurationSec || 0);
+
+const reinfTea = computed(() => props.teaStats?.dimensionTotals?.REFORCO_APOIO || 0);
+const reinfTdah = computed(() => props.tdahStats?.dimensionTotals?.REFORCO_APOIO || 0);
+
+const exclusiveTeaIntents = computed(() => props.intentComparison.filter(i => i.isExclusiveTea));
+const exclusiveTdahIntents = computed(() => props.intentComparison.filter(i => i.isExclusiveTdah));
+
+function getSplitPct(tea, tdah) {
+  const total = tea + tdah;
+  if (total === 0) return { tea: 50, tdah: 50 };
+  const teaPct = Math.round((tea / total) * 100);
+  return { tea: teaPct, tdah: 100 - teaPct };
+}
+
+function getDiffBadgeClass(tea, tdah) {
+  if (tea === 0 && tdah === 0) return 'badge-subtle';
+  if (tea === tdah) return 'badge-subtle';
+  return tea > tdah ? 'badge-tea' : 'badge-tdah';
+}
+
+function getDiffLabel(tea, tdah) {
+  if (tea === 0 && tdah === 0) return t('comparison.noData');
+  if (tea === tdah) return t('comparison.balanced');
+  if (tea > tdah) {
+    const pct = Math.round(((tea - tdah) / (tdah || 1)) * 100);
+    return t('comparison.moreInTea', { pct });
+  }
+  const pct = Math.round(((tdah - tea) / (tea || 1)) * 100);
+  return t('comparison.moreInTdah', { pct });
+}
+
+function getTimeDiffLabel(tea, tdah) {
+  if (tea === 0 && tdah === 0) return t('comparison.noData');
+  if (Math.round(tea) === Math.round(tdah)) return t('comparison.balanced');
+  if (tdah > tea) {
+    const pct = Math.round(((tdah - tea) / (tea || 1)) * 100);
+    return t('comparison.longerInTdah', { pct });
+  }
+  const pct = Math.round(((tea - tdah) / (tdah || 1)) * 100);
+  return t('comparison.longerInTea', { pct });
+}
 
 function renderCharts() {
   nextTick(() => {
@@ -250,7 +259,8 @@ function renderRadar() {
   if (!radarCanvas.value) return;
   if (radarChartInstance) radarChartInstance.destroy();
 
-  const labels = Object.values(DIMENSIONS).map(d => d.shortName);
+  const isSmall = typeof window !== 'undefined' && window.innerWidth <= 480;
+  const labels = Object.values(DIMENSIONS).map(d => getDimensionName(d.id, locale.value, true));
   const teaData = Object.values(DIMENSIONS).map(d => props.teaStats?.dimensionTotals?.[d.id] || 0);
   const tdahData = Object.values(DIMENSIONS).map(d => props.tdahStats?.dimensionTotals?.[d.id] || 0);
 
@@ -260,7 +270,7 @@ function renderRadar() {
       labels,
       datasets: [
         {
-          label: 'Sala TEA (Autismo)',
+          label: t('comparison.teaDatasetLabel'),
           data: teaData,
           fill: true,
           backgroundColor: 'rgba(168, 85, 247, 0.25)',
@@ -271,7 +281,7 @@ function renderRadar() {
           borderWidth: 2.5
         },
         {
-          label: 'Sala TDAH (Hiperatividade)',
+          label: t('comparison.tdahDatasetLabel'),
           data: tdahData,
           fill: true,
           backgroundColor: 'rgba(6, 182, 212, 0.25)',
@@ -291,7 +301,7 @@ function renderRadar() {
           angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
           grid: { color: 'rgba(255, 255, 255, 0.1)' },
           pointLabels: {
-            font: { size: 12, family: 'Plus Jakarta Sans', weight: '700' },
+            font: { size: isSmall ? 10 : 12, family: 'Plus Jakarta Sans', weight: '700' },
             color: '#94a3b8'
           },
           ticks: { backdropColor: 'transparent', color: '#64748b', stepSize: 3 }
@@ -300,7 +310,10 @@ function renderRadar() {
       plugins: {
         legend: {
           position: 'top',
-          labels: { color: '#f8fafc', font: { family: 'Plus Jakarta Sans', weight: '700' } }
+          labels: {
+            color: '#94a3b8',
+            font: { size: isSmall ? 11 : 12, family: 'Plus Jakarta Sans', weight: '700' }
+          }
         }
       }
     }
@@ -311,7 +324,8 @@ function renderBars() {
   if (!barCanvas.value) return;
   if (barChartInstance) barChartInstance.destroy();
 
-  const labels = props.validParticipants.map(p => `Prof. ${p.code}`);
+  const isSmall = typeof window !== 'undefined' && window.innerWidth <= 480;
+  const labels = props.validParticipants.map(p => t('comparison.profPrefix', { code: p.code }));
   const teaValues = props.validParticipants.map(p => p.byCondition.TEA?.totalIntents || 0);
   const tdahValues = props.validParticipants.map(p => p.byCondition.TDAH?.totalIntents || 0);
 
@@ -321,13 +335,13 @@ function renderBars() {
       labels,
       datasets: [
         {
-          label: 'Intenções no TEA',
+          label: t('comparison.teaIntentsLabel'),
           data: teaValues,
           backgroundColor: '#a855f7',
           borderRadius: 6
         },
         {
-          label: 'Intenções no TDAH',
+          label: t('comparison.tdahIntentsLabel'),
           data: tdahValues,
           backgroundColor: '#06b6d4',
           borderRadius: 6
@@ -340,7 +354,10 @@ function renderBars() {
       scales: {
         x: {
           grid: { display: false },
-          ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', weight: '700' } }
+          ticks: {
+            color: '#94a3b8',
+            font: { size: isSmall ? 10 : 12, family: 'Plus Jakarta Sans', weight: '700' }
+          }
         },
         y: {
           grid: { color: 'rgba(255, 255, 255, 0.08)' },
@@ -350,7 +367,10 @@ function renderBars() {
       plugins: {
         legend: {
           position: 'top',
-          labels: { color: '#f8fafc', font: { family: 'Plus Jakarta Sans', weight: '700' } }
+          labels: {
+            color: '#94a3b8',
+            font: { size: isSmall ? 11 : 12, family: 'Plus Jakarta Sans', weight: '700' }
+          }
         }
       }
     }
@@ -361,20 +381,24 @@ onMounted(() => {
   renderCharts();
 });
 
-watch(() => [props.teaStats, props.tdahStats, props.validParticipants], () => {
-  renderCharts();
-}, { deep: true });
+watch(
+  () => [props.teaStats, props.tdahStats, props.validParticipants, locale.value],
+  () => {
+    renderCharts();
+  },
+  { deep: true }
+);
 </script>
 
 <style scoped>
 .comparison-page {
   display: flex;
   flex-direction: column;
-  gap: 2.25rem;
+  gap: 1.75rem;
 }
 
 .glance-card {
-  padding: 1.75rem 2rem;
+  padding: 1.5rem 1.65rem;
   display: flex;
   flex-direction: column;
 }
@@ -390,18 +414,19 @@ watch(() => [props.teaStats, props.tdahStats, props.validParticipants], () => {
 .glance-values {
   display: flex;
   align-items: baseline;
-  gap: 0.85rem;
-  margin: 0.65rem 0 1rem 0;
+  gap: 0.75rem;
+  margin: 0.55rem 0 0.9rem 0;
+  flex-wrap: wrap;
 }
 
 .val-tea {
-  font-size: 1.85rem;
+  font-size: 1.75rem;
   font-weight: 800;
   color: #c084fc;
 }
 
 .val-tdah {
-  font-size: 1.85rem;
+  font-size: 1.75rem;
   font-weight: 800;
   color: #22d3ee;
 }
@@ -418,38 +443,45 @@ watch(() => [props.teaStats, props.tdahStats, props.validParticipants], () => {
   border-radius: 4px;
   display: flex;
   overflow: hidden;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
 }
 
 .dual-bar-tea {
   background: #a855f7;
   height: 100%;
+  transition: width 0.4s ease;
 }
 
 .dual-bar-tdah {
   background: #06b6d4;
   height: 100%;
+  transition: width 0.4s ease;
 }
 
 .glance-badge-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .intent-divergence-card {
-  padding: 1.85rem 2rem;
+  padding: 1.65rem 1.85rem;
+}
+
+.card-head {
+  margin-bottom: 1.15rem;
 }
 
 .card-title {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   font-weight: 800;
   color: var(--text-primary);
 }
 
 .card-subtitle {
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   color: var(--text-secondary);
   margin-top: 0.25rem;
   display: block;
@@ -459,7 +491,7 @@ watch(() => [props.teaStats, props.tdahStats, props.validParticipants], () => {
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
   border-radius: 0.85rem;
-  padding: 1.5rem;
+  padding: 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -476,13 +508,15 @@ watch(() => [props.teaStats, props.tdahStats, props.validParticipants], () => {
 .exclusive-intents-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.65rem;
 }
 
 .exclusive-intent-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   padding: 0.75rem 1rem;
@@ -516,7 +550,23 @@ watch(() => [props.teaStats, props.tdahStats, props.validParticipants], () => {
   color: #22d3ee;
 }
 
+.empty-exclusive {
+  padding: 0.75rem 0.5rem;
+  font-style: italic;
+}
+
 .text-xs {
-  font-size: 0.7rem;
+  font-size: 0.725rem;
+}
+
+@media (max-width: 768px) {
+  .glance-card,
+  .intent-divergence-card {
+    padding: 1.2rem 1.1rem;
+  }
+
+  .divergence-col {
+    padding: 1rem;
+  }
 }
 </style>

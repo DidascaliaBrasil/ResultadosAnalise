@@ -2,15 +2,17 @@
   <div class="timeline-container">
     <div class="glass-card">
       <div class="card-head">
-        <h3 class="card-title">Linha do Tempo das Sessões &amp; Eventos de Conflito</h3>
-        <span class="card-subtitle">
-          Mapeamento cronológico das sessões experimentais e gatilhos disparados pelo Facilitador (ex: disputas de materiais e conflitos de alunos)
-        </span>
+        <h3 class="card-title">{{ t('timeline.title') }}</h3>
+        <span class="card-subtitle">{{ t('timeline.subtitle') }}</span>
       </div>
 
-      <div class="timeline-tree">
-        <div 
-          v-for="sess in sortedSessions" 
+      <div v-if="sortedSessions.length === 0" class="text-muted" style="text-align: center; padding: 2.5rem 1rem;">
+        {{ t('timeline.emptyState') }}
+      </div>
+
+      <div v-else class="timeline-tree">
+        <div
+          v-for="sess in sortedSessions"
           :key="sess.sessId + sess.roomId"
           class="timeline-node"
         >
@@ -22,10 +24,12 @@
             <div class="node-header">
               <div class="node-title-group">
                 <span class="badge" :class="sess.condition === 'TEA' ? 'badge-tea' : 'badge-tdah'">
-                  {{ sess.conditionLabel }}
+                  {{ getConditionLabel(sess.condition) }}
                 </span>
                 <span class="node-room-title">{{ sess.roomName }} &bull; {{ sess.sessId }}</span>
-                <span class="badge badge-valid">Prof. {{ sess.participantName }}</span>
+                <span class="badge" :class="sess.isValid ? 'badge-valid' : 'badge-discarded'">
+                  {{ sess.participantName }}
+                </span>
               </div>
               <div class="node-time mono">
                 {{ formatDateTime(sess.dataInicio) }}
@@ -34,46 +38,51 @@
 
             <div class="node-metrics-bar">
               <span class="metric-tag">
-                ⏱ Duração: <strong>{{ sess.duracaoSegundos }}s</strong> ({{ sess.duracaoMinutos }} min)
+                ⏱ {{ t('timeline.duration') }}: <strong>{{ sess.duracaoSegundos }}s</strong> ({{ sess.duracaoMinutos }} min)
               </span>
               <span class="metric-tag">
-                🎯 Total de Intenções: <strong>{{ sess.totalIntents }}</strong>
+                🎯 {{ t('timeline.totalIntents') }}: <strong>{{ sess.totalIntents }}</strong>
               </span>
               <span class="metric-tag">
-                ⚡ Cadência: <strong>{{ sess.ratePerMinute }} ações/min</strong>
+                ⚡ {{ t('timeline.cadence') }}: <strong>{{ sess.ratePerMinute }} {{ t('timeline.actionsPerMin') }}</strong>
               </span>
               <span class="metric-tag">
-                👨‍🏫 Facilitador: <strong>{{ sess.facilitadorNome }}</strong>
+                👨‍🏫 {{ t('timeline.facilitator') }}: <strong>{{ sess.facilitadorNome }}</strong>
               </span>
             </div>
 
             <!-- Comandos de Conflito Disparados na Sala pelo Facilitador -->
             <div v-if="sess.comandosFacilitador.length > 0" class="facilitator-events-block">
               <span class="events-title">
-                ⚡ Gatilhos &amp; Comandos Disparados pelo Facilitador nesta Sala ({{ sess.comandosFacilitador.length }}):
+                ⚡ {{ t('timeline.triggersTitle', { count: sess.comandosFacilitador.length }) }}
               </span>
               <div class="events-pill-list">
-                <div 
-                  v-for="cmd in sess.comandosFacilitador" 
+                <div
+                  v-for="cmd in sess.comandosFacilitador"
                   :key="cmd.id"
                   class="cmd-pill"
                 >
                   <span class="cmd-type">{{ formatConflictType(cmd.tipoConflito) }}</span>
-                  <span v-if="cmd.alunoAlvo !== 'Todos'" class="cmd-target">Aluno: {{ cmd.alunoAlvo }}</span>
+                  <span v-if="cmd.alunoAlvo !== 'Todos'" class="cmd-target">
+                    {{ t('timeline.targetStudent', { student: cmd.alunoAlvo }) }}
+                  </span>
                 </div>
               </div>
             </div>
 
             <!-- Resumo das Intenções Aplicadas -->
             <div class="intents-applied-row">
-              <span class="intents-applied-label">Ações do Professor:</span>
+              <span class="intents-applied-label">{{ t('timeline.teacherActions') }}</span>
               <div class="intent-minitags">
-                <span 
-                  v-for="(count, intent) in sess.intentsDetalhadas" 
+                <span
+                  v-for="(count, intent) in sess.intentsDetalhadas"
                   :key="intent"
                   class="minitag"
                 >
-                  {{ intent }} <strong class="mono">&times;{{ count }}</strong>
+                  {{ getIntentLabel(intent, locale) }} <strong class="mono">&times;{{ count }}</strong>
+                </span>
+                <span v-if="Object.keys(sess.intentsDetalhadas || {}).length === 0" class="text-muted text-xs">
+                  {{ t('timeline.noActionsRecorded') }}
                 </span>
               </div>
             </div>
@@ -86,6 +95,8 @@
 
 <script setup>
 import { computed } from 'vue';
+import { getIntentLabel } from '../utils/taxonomy.js';
+import { useI18n } from '../utils/i18n.js';
 
 const props = defineProps({
   sessions: {
@@ -93,6 +104,8 @@ const props = defineProps({
     required: true
   }
 });
+
+const { locale, t, formatDateTime } = useI18n();
 
 const sortedSessions = computed(() => {
   return [...props.sessions].sort((a, b) => {
@@ -102,26 +115,18 @@ const sortedSessions = computed(() => {
   });
 });
 
-function formatDateTime(isoString) {
-  if (!isoString) return 'Data não informada';
-  try {
-    const d = new Date(isoString);
-    return d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-  } catch {
-    return isoString;
-  }
+function getConditionLabel(cond) {
+  if (cond === 'TEA') return t('timeline.conditionTea');
+  if (cond === 'TDAH') return t('timeline.conditionTdah');
+  return t('timeline.conditionOther');
 }
 
 function formatConflictType(type) {
-  const map = {
-    StartRoom: 'Início da Sessão (StartRoom)',
-    EndRoom: 'Fim da Sessão (EndRoom)',
-    TakeMaterialAll: 'Gatilho: Aluno Tomando Material de Todos (Disputa)',
-    StandUpConflict: 'Gatilho: Aluno Levantando / Confronto em Pé',
-    ResetSingleStudent: 'Reset Comportamental do Aluno',
-    TextToSpeech: 'Comunicação Facilitador (TTS)'
-  };
-  return map[type] || type;
+  const known = ['StartRoom', 'EndRoom', 'TakeMaterialAll', 'StandUpConflict', 'ResetSingleStudent', 'TextToSpeech'];
+  if (known.includes(type)) {
+    return t(`timeline.conflicts.${type}`);
+  }
+  return type;
 }
 </script>
 
@@ -129,6 +134,19 @@ function formatConflictType(type) {
 .timeline-container {
   display: flex;
   flex-direction: column;
+}
+
+.card-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.card-subtitle {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  display: block;
+  margin-top: 0.25rem;
 }
 
 .timeline-tree {
@@ -149,7 +167,7 @@ function formatConflictType(type) {
 
 .timeline-node {
   position: relative;
-  margin-bottom: 2rem;
+  margin-bottom: 1.75rem;
 }
 
 .node-marker {
@@ -222,7 +240,7 @@ function formatConflictType(type) {
 .node-metrics-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 0.75rem 1.15rem;
   font-size: 0.825rem;
   color: var(--text-secondary);
 }
@@ -257,10 +275,11 @@ function formatConflictType(type) {
 .cmd-pill {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.4rem;
   background: var(--bg-card);
   border: 1px solid rgba(245, 158, 11, 0.3);
-  padding: 0.25rem 0.6rem;
+  padding: 0.3rem 0.6rem;
   border-radius: 0.45rem;
   font-size: 0.75rem;
 }
@@ -298,10 +317,37 @@ function formatConflictType(type) {
 .minitag {
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
-  padding: 0.2rem 0.5rem;
+  padding: 0.25rem 0.55rem;
   border-radius: 0.4rem;
   font-size: 0.75rem;
   color: var(--text-primary);
 }
-</style>
 
+.text-xs {
+  font-size: 0.725rem;
+}
+
+@media (max-width: 640px) {
+  .timeline-tree {
+    padding-left: 1.85rem;
+  }
+
+  .timeline-tree::before {
+    left: 12px;
+  }
+
+  .node-marker {
+    left: -1.85rem;
+    width: 26px;
+    height: 26px;
+  }
+
+  .node-icon {
+    font-size: 0.6rem;
+  }
+
+  .node-body {
+    padding: 1rem;
+  }
+}
+</style>

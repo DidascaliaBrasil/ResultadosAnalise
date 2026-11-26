@@ -1,31 +1,33 @@
 import { INTENT_DEFINITIONS } from './taxonomy.js';
+import { MESSAGES } from './i18n.js';
 
 /**
  * Converte as sessões para o formato CSV formatado para Excel/SPSS/R.
  */
-export function exportSessionsToCSV(sessions, filename = 'didascalias_sessoes_pesquisa.csv') {
+export function exportSessionsToCSV(sessions, filename = 'didascalias_sessoes_pesquisa.csv', locale = 'pt') {
   if (!sessions || sessions.length === 0) return;
 
   const allIntentKeys = Object.keys(INTENT_DEFINITIONS);
+  const h = (MESSAGES[locale] || MESSAGES.pt).csv.headers;
 
   const headers = [
-    'Sessao_ID',
-    'Condicao_Experimental',
-    'Participante_Codigo',
-    'Participante_ID',
-    'Email',
-    'Duracao_Segundos',
-    'Duracao_Minutos',
-    'Total_Intencoes',
-    'Taxa_Intencoes_Minuto',
-    'Sala_Nome',
-    'Facilitador',
-    'Data_Inicio',
-    'Dim_Reforco_Apoio',
-    'Dim_Mediacao_Conflito',
-    'Dim_Gestao_Disciplinar',
-    'Dim_Dinamica_Aula',
-    'Dim_Rituais_Sociais',
+    h.sessionId,
+    h.condition,
+    h.participantCode,
+    h.participantId,
+    h.email,
+    h.durationSec,
+    h.durationMin,
+    h.totalIntents,
+    h.ratePerMin,
+    h.roomName,
+    h.facilitator,
+    h.startDate,
+    h.dimReinforcement,
+    h.dimMediation,
+    h.dimDiscipline,
+    h.dimDynamics,
+    h.dimRituals,
     ...allIntentKeys.map(k => `Intent_${k}`)
   ];
 
@@ -83,4 +85,3 @@ export function exportCleanedJSON(data, filename = 'didascalias_dados_filtrados.
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
-
